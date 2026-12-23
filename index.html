@@ -20,7 +20,7 @@ label{display:block;font-size:13px;font-weight:650;margin:9px 0 3px}input,select
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.top h2{margin:0}
 @page{size:A4 portrait;margin:0}@media print{body{background:#fff}body>:not(#view){display:none!important}#view{position:static;overflow:visible;background:none}#bar{display:none}.page{margin:0;zoom:1!important;break-after:page}.page:last-child{break-after:auto}}
 </style></head><body>
-<header><span>我的營造工具箱</span><button id="a2h" data-a="install">加到主畫面</button></header>
+<header><span>我的營造工具箱</span><div class="a" style="margin:0"><button id="sync" data-a="gsync">☁ 同步</button><button id="a2h" data-a="install">加到主畫面</button></div></header>
 <main><nav id="nav"><button data-t="daily" class="on">施工日誌</button><button data-t="records">日誌紀錄</button><button data-t="sites">工地管理</button><button data-t="set">設定</button></nav>
 <section id="daily"><div class="top"><h2 id="ftitle">新增施工日誌</h2><button class="p" data-a="save">儲存日誌</button></div>
 <label>工程名稱</label><select id="site"></select>
@@ -36,7 +36,7 @@ label{display:block;font-size:13px;font-weight:650;margin:9px 0 3px}input,select
 <div class="a"><button class="p" data-a="save">儲存日誌</button><button data-a="reset">清空／取消編輯</button></div></section>
 <section id="records" hidden><h2>日誌紀錄</h2><div class="a"><button data-a="exp">匯出 JSON 備份</button><button data-a="imp">匯入 JSON</button></div><input id="impf" type="file" accept=".json,application/json" hidden><div id="list"></div></section>
 <section id="sites" hidden><h2>工地管理</h2><div id="addbox"><label>工地名稱</label><input id="sname"><label>地址（選填）</label><input id="saddr"><div class="a"><button class="p" data-a="addsite">新增工地</button></div></div><div id="slist"></div></section>
-<section id="set" hidden><div id="menu"><h2>設定</h2><button class="site" data-a="sub" data-sub="mtypes"><b>機具設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="trade"><b>工種設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="sig"><b>常用簽名</b><i>›</i></button><button class="site" data-a="sub" data-sub="stamp"><b>照片戳記設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="form"><b>表單格式管理</b><i>›</i></button><h3>雲端同步</h3><p class="m">Google 登入與雲端硬碟同步<b>尚未串接</b>。資料只存在這台裝置的這個瀏覽器，請定期匯出備份。</p></div>
+<section id="set" hidden><div id="menu"><h2>設定</h2><button class="site" data-a="sub" data-sub="mtypes"><b>機具設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="trade"><b>工種設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="sig"><b>常用簽名</b><i>›</i></button><button class="site" data-a="sub" data-sub="stamp"><b>照片戳記設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="form"><b>表單格式管理</b><i>›</i></button><h3>Google 雲端同步</h3><div class="a"><button class="p" data-a="gsync">立即同步</button><button data-a="goff">停止自動同步</button></div><p id="gmsg" class="m">按下後會要求登入您的 Google 帳號。</p><p class="m">資料存在您自己的雲端硬碟（營造工具箱備份.json），同時保留在本機。兩台裝置登入同一個 Google 帳號即可互通。登入約一小時到期，右上角顯示「點我同步」時按一下。</p></div>
 <div class="sub" id="mtypes" hidden><button data-a="sub">‹ 返回設定</button><h2>機具種類與預設單位</h2><div id="types"></div><button data-a="newm">新增機具種類</button></div>
 <div class="sub" id="trade" hidden><button data-a="sub">‹ 返回設定</button><h2>工種</h2><div id="trades"></div><button data-a="newt">新增工種</button></div>
 <div class="sub" id="stamp" hidden><button data-a="sub">‹ 返回設定</button><h2>照片戳記設定</h2><label><input type="checkbox" id="st_d" style="width:auto"> 顯示日期</label><select id="st_fmt" aria-label="日期格式"></select><label><input type="checkbox" id="st_b" style="width:auto"> 顯示棟別樓層</label><label><input type="checkbox" id="st_t" style="width:auto"> 顯示工項</label><p class="m">戳記顯示在預覽及列印的照片右下角，日期取日誌日期。原始照片不會被更改。下方為範例：</p><img id="stex" alt="戳記範例" style="width:100%;max-width:420px;display:block"></div>
@@ -51,8 +51,7 @@ const $=i=>document.getElementById(i),E=v=>String(v??'').replace(/[&<>"']/g,c=>'
 const OLD='myToolboxTest',NEW='myToolboxV2',WX=['晴','多雲','陰','雨'];
 const F={site:'工程名稱',date:'日期',wd:'星期',am:'上午天氣',pm:'下午天氣',status:'施工狀況',total:'總人數',crews:'工班及人數',machs:'機具',work:'今日施工項目',issues:'異常及處理',tomorrow:'明日預定工作',filler:'填表人',sign:'填表人簽名'};
 let S,db,edit=null,photos=[],dirty=false,tpl=null,pg=0,busy=0;
-/* 儲存層：日後雲端同步只需在 Store.save 之後掛上 Cloud.push，資料已有 id / updatedAt / deleted */
-const Cloud={enabled:false,async signIn(){},async push(){},async pull(){},async uploadFile(){}};
+/* 儲存層：資料帶有 id / updatedAt / deleted，供雲端備份與日後同步使用 */
 const req=r=>new Promise((y,n)=>{r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
 const Store={
  async load(){let has=false;try{const o=indexedDB.open(NEW,1);o.onupgradeneeded=()=>o.result.createObjectStore('s');db=await req(o);has=true}catch{}
@@ -64,7 +63,7 @@ const siteKey=s=>'s:'+s.name;
 function convert(l){if(l.crews)return l;return{...l,id:String(l.id||uid()),crews:l.workers?[{name:'出工',count:l.workers}]:[],machs:l.equipment?[{name:l.equipment,qty:'',unit:''}]:[],photos:l.photos||[],filler:'',signer:'',updatedAt:Number(l.id)||0}}
 /* 併入舊版或備份資料：只新增或以較新者更新，不刪除現有資料 */
 function merge(d,legacy){for(const s of d.sites||[]){const k=siteKey(s);if(legacy&&S.seen[k])continue;S.seen[k]=1;const have=findSite(s.name);if(!have)S.sites.push({...s,id:s.id||uid()});else{if(!have.blds?.length&&s.blds)have.blds=s.blds;have.tpl||=s.tpl}}
- for(let l of d.logs||[]){l=convert(l);if(legacy){if(S.seen[l.id])continue;S.seen[l.id]=1}const i=S.logs.findIndex(x=>x.id===l.id);if(i<0){S.logs.push(l);delete S.deleted[l.id]}else if(l.updatedAt>S.logs[i].updatedAt)S.logs[i]=l}
+ for(let l of d.logs||[]){l=convert(l);if(legacy){if(S.seen[l.id])continue;S.seen[l.id]=1}const i=S.logs.findIndex(x=>x.id===l.id);if(i<0){if(S.deleted[l.id])l={...l,updatedAt:Date.now()};S.logs.push(l);delete S.deleted[l.id]}else if(l.updatedAt>S.logs[i].updatedAt)S.logs[i]=l}
  if(!legacy&&d.stamp)S.stamp||=d.stamp;
  for(const k of['types','templates','signs','trades'])for(const t of d[k]||[])if(!S[k].some(x=>x.id===t.id||x.name===t.name))S[k].push(t)}
 const week=d=>d?'星期'+'日一二三四五六'[new Date(d+'T00:00').getDay()]:'';
@@ -137,6 +136,49 @@ async function stamp(p,date){const c=stampCfg(),lines=[c.d&&date?dateText(date,c
 async function drawStamp(){const c=stampCfg();for(const k of['d','b','t'])$('st_'+k).checked=c[k];$('st_fmt').innerHTML=[0,1,2,3,4].map(i=>`<option value="${i}" ${i===c.fmt?'selected':''}>${dateText(today(),i)}</option>`).join('');
  const k=document.createElement('canvas');k.width=800;k.height=600;const x=k.getContext('2d'),g=x.createLinearGradient(0,0,800,600);g.addColorStop(0,'#cfd8d3');g.addColorStop(1,'#6d7f76');x.fillStyle=g;x.fillRect(0,0,800,600);
  $('stex').src=await stamp({data:k.toDataURL('image/jpeg'),b:'A棟',f:'1F',t:'配管'},today())}
+/* Google 雲端備份（drive.file：只能存取本工具建立的檔案） */
+const CID='338521695050-osbbfbecj7rmkf2mlf0n47rnbke87kvq.apps.googleusercontent.com',CNAME='營造工具箱備份.json',API='https://www.googleapis.com/';
+let token='',expires=0;
+function loadGoogle(){if(location.protocol==='file:'||window.google?.accounts||$('gsi'))return;const e=document.createElement('script');e.id='gsi';e.src='https://accounts.google.com/gsi/client';e.onerror=()=>e.remove();document.head.append(e)}
+function signIn(){return new Promise((ok,no)=>{if(token&&Date.now()<expires)return ok();
+ if(location.protocol==='file:')return no(Error('本機檔案無法登入 Google，請用 GitHub 網址開啟。'));
+ if(!window.google?.accounts){loadGoogle();return no(Error('Google 登入元件尚未載入，請確認網路，幾秒後再按一次。'))}
+ google.accounts.oauth2.initTokenClient({client_id:CID,scope:API+'auth/drive.file',callback:r=>{if(r.error||!google.accounts.oauth2.hasGrantedAllScopes(r,API+'auth/drive.file'))return no(Error('尚未授權雲端硬碟，請重新登入並勾選同意。'));token=r.access_token;expires=Date.now()+(r.expires_in-60)*1000;ok()},error_callback:()=>no(Error('登入視窗已關閉或被瀏覽器擋住。'))}).requestAccessToken()})}
+async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token}});if(!r.ok){if(r.status===401)token='';throw Error(`Google 回應錯誤 ${r.status}${r.status===403?'（請確認 Drive API 已啟用、雲端空間足夠）':''}`)}return r}
+async function findBackup(){const q=encodeURIComponent(`name='${CNAME}' and trashed=false`);return(await(await api(`${API}drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&fields=files(id,modifiedTime,appProperties)`)).json()).files[0]}
+/* 雙向同步：每筆資料以 updatedAt 比新舊，刪除留下紀錄 */
+const COL=['sites','types','trades','templates','signs'];
+let base=null,applying=false,timer,syncing=false,again=false,pending=true,lastMod='';
+const bare=x=>JSON.stringify({...x,updatedAt:0});
+function mark(){base={m:new Map(COL.flatMap(k=>S[k].map(x=>[x.id,bare(x)]))),stamp:JSON.stringify(S.stamp)}}
+function track(){const now=Date.now(),left=new Set(base.m.keys());for(const k of COL)for(const x of S[k]){x.id||=uid();left.delete(x.id);if(base.m.get(x.id)!==bare(x)){x.updatedAt=now;delete S.deleted[x.id]}}
+ for(const id of left)S.deleted[id]=now;if(JSON.stringify(S.stamp)!==base.stamp)S.stampAt=now}
+const newer=(y,x)=>(y.updatedAt||0)>(x.updatedAt||0)||(!y.updatedAt&&!x.updatedAt&&JSON.stringify(y).length>JSON.stringify(x).length);
+function mergeSync(r){const del={...r.deleted};for(const[k,v]of Object.entries(S.deleted))del[k]=Math.max(v,del[k]||0);
+ const join=(a,b,byName)=>{const m=new Map(a.map(x=>[x.id,x]));for(const y of b){const x=m.get(y.id);if(!x)m.set(y.id,y);else if(byName&&x.name!==y.name&&!x.updatedAt&&!y.updatedAt)m.set(y.id+'r',{...y,id:y.id+'r'});else if(newer(y,x))m.set(y.id,y)}
+  const out=[...m.values()].filter(x=>!(del[x.id]>=(x.updatedAt||0)));if(!byName)return out;const names=new Map;for(const x of out){const o=names.get(x.name);if(!o||newer(x,o))names.set(x.name,x)}return[...names.values()]};
+ S.logs=join(S.logs,r.logs.map(convert));for(const k of COL)S[k]=join(S[k],r[k]||[],['sites','types','trades'].includes(k));
+ if(r.stamp&&(!S.stamp||(r.stampAt||0)>(S.stampAt||0))){S.stamp=r.stamp;S.stampAt=r.stampAt}S.seen={...r.seen,...S.seen};S.deleted=del}
+const syncOn=()=>{try{return localStorage.getItem('gsync')==='1'}catch{return false}};
+const badge=t=>$('sync').textContent=t,say=t=>$('gmsg').textContent=t;
+function queueSync(){pending=true;if(!syncOn())return;badge('☁ 點我同步');clearTimeout(timer);timer=setTimeout(autoSync,2500)}
+function autoSync(){if(!syncOn())return;if(!token||Date.now()>=expires)return badge('☁ 點我同步');runSync()}
+async function upload(file){const body=new Blob([JSON.stringify(S)],{type:'application/json'}),meta={appProperties:{logs:String(S.logs.length)},...(file?{}:{name:CNAME})};
+ const start=await api(`${API}upload/drive/v3/files${file?'/'+file.id:''}?uploadType=resumable&fields=id,modifiedTime`,{method:file?'PATCH':'POST',headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify(meta)});
+ return(await api(start.headers.get('Location'),{method:'PUT',headers:{'Content-Type':'application/json'},body})).json()}
+async function runSync(){if(syncing){again=true;return}syncing=true;badge('同步中…');
+ try{let file=await findBackup();
+  if(file&&file.modifiedTime!==lastMod){const d=await(await api(`${API}drive/v3/files/${file.id}?alt=media`)).json();if(!Array.isArray(d.sites)||!Array.isArray(d.logs))throw Error('雲端檔案格式不正確');
+   const same=JSON.stringify(d)===JSON.stringify(S),open=S.sites[cur]?.id,back=JSON.stringify(S);applying=true;
+   try{mergeSync(d);mark();await Store.save()}catch(e){S=JSON.parse(back);mark();throw e}finally{applying=false}
+   cur=S.sites.findIndex(x=>x.id===open);$('editor').hidden=true;render();if(!dirty)fill(S.logs.find(l=>l.id===edit));
+   if(same)pending=false;else pending=true;lastMod=file.modifiedTime}
+  if(!file||pending){pending=false;try{lastMod=(await upload(file)).modifiedTime}catch(e){pending=true;throw e}}
+  const t=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});badge('✓ 已同步 '+t);say(`已同步：${S.logs.length} 筆日誌（${t}）`)}
+ catch(e){badge('⚠ 點我重試');say('同步失敗：'+(e.message||e))}
+ syncing=false;if(again){again=false;autoSync()}}
+async function gsync(){try{await signIn()}catch(e){say(e.message);return alert(e.message)}try{localStorage.setItem('gsync','1')}catch{}runSync()}
+function goff(){try{localStorage.removeItem('gsync')}catch{}token='';clearTimeout(timer);badge('☁ 同步');say('已停止自動同步，雲端與本機資料都保留。')}
 /* A4 排版 */
 function page(html=''){const d=document.createElement('div');d.className='page';d.innerHTML=`<div class="body">${html}</div><div class="no"></div>`;$('pages').append(d);return d.firstChild}
 function chunks(s){const lines=String(s||'無').split('\n').flatMap(x=>x.match(/.{1,36}/gu)||['']),out=[];while(lines.length)out.push(lines.splice(0,8).join('\n'));return out}
@@ -169,7 +211,7 @@ async function pdfPages(file){const base='https://cdn.jsdelivr.net/npm/pdfjs-dis
  const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),cMapUrl:base+'cmaps/',cMapPacked:true,standardFontDataUrl:base+'standard_fonts/'}).promise,out=[];
  for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i),vp=p.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c.toDataURL('image/jpeg',.85))}return out}
 /* 事件 */
-const A={async install(){if(prompter){prompter.prompt();await prompter.userChoice;prompter=null;return}const u=navigator.userAgent;
+const A={gsync,goff,async install(){if(prompter){prompter.prompt();await prompter.userChoice;prompter=null;return}const u=navigator.userAgent;
   if(/Line|FBAN|FBAV|Instagram/i.test(u))return alert('目前是在 App 內建瀏覽器，請先改用 Safari（iPhone）或 Chrome（Android）開啟本頁。');
   alert(/iPhone|iPad|iPod/.test(u)||(navigator.maxTouchPoints>1&&/Mac/.test(u))?'iPhone／iPad：用 Safari 開啟 → 按「分享」→「加入主畫面」。\n\n注意：主畫面版本的資料可能與 Safari 分開。已有資料請先匯出 JSON，再到主畫面版本匯入。':'按瀏覽器右上角「⋮」→「加到主畫面」或「安裝應用程式」。')},
  sub:b=>showSub(b.dataset.sub),
@@ -189,7 +231,7 @@ opensite:b=>{cur=+b.dataset.i;render();scrollTo(0,0)},back:()=>{cur=-1;render()}
   const l={id:edit||uid(),updatedAt:Date.now(),site,work,photos,auto,sign};for(const k of['date','am','pm','status','issues','tomorrow','filler'])l[k]=$(k).value;l.signer=S.logs.find(x=>x.id===edit)?.signer||'';
   if(!l.date)return alert('請選擇日期');
   l.crews=crewData();l.machs=machData();
-  if(await commit(()=>{const i=S.logs.findIndex(x=>x.id===l.id);i<0?S.logs.push(l):S.logs[i]=l})){fill();tab('records');alert('已儲存')}},
+  if(await commit(()=>{const i=S.logs.findIndex(x=>x.id===l.id);i<0?S.logs.push(l):S.logs[i]=l})){fill();tab('records');alert(syncOn()&&(!token||Date.now()>=expires)?'已儲存在本機。請按右上角「點我同步」上傳雲端。':'已儲存')}},
  edit:b=>{if(dirty&&!confirm('放棄目前尚未儲存的內容？'))return;fill(S.logs.find(l=>l.id===b.dataset.i));tab('daily')},
  async del(b){const id=b.dataset.i;if(confirm('確定刪除此筆日誌？')&&await commit(()=>{S.logs=S.logs.filter(l=>l.id!==id);S.deleted[id]=Date.now()})&&edit===id)fill()},
  async view(b){const l=S.logs.find(x=>x.id===b.dataset.i),photos=[];for(const p of l.photos)photos.push({...p,data:await stamp(p,l.date)});preview({...l,photos})},close:()=>{$('view').hidden=true;$('pages').innerHTML=''},print:()=>window.print(),
@@ -232,5 +274,8 @@ let prompter=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();
  cv.onpointerdown=e=>{if(mode!=='draw')return;pen=true;cv.setPointerCapture(e.pointerId);const x=cv.getContext('2d');x.lineWidth=7;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(...pt(e))};
  cv.onpointermove=e=>{if(!pen)return;const x=cv.getContext('2d');x.lineTo(...pt(e));x.stroke();ink=true};cv.onpointerup=cv.onpointercancel=()=>pen=false;
  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('a2h').hidden=true;
+ loadGoogle();mark();const write=Store.save.bind(Store);Store.save=async()=>{if(!applying)track();await write();mark();if(!applying)queueSync()};
+ if(location.protocol==='file:')$('sync').hidden=true;else if(syncOn())badge('☁ 點我同步');
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync()});addEventListener('online',autoSync);setInterval(()=>{if(!document.hidden&&!syncing)autoSync()},60000);
  window.ready=true})();
 </script></body></html>

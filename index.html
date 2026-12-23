@@ -36,7 +36,7 @@ label{display:block;font-size:13px;font-weight:650;margin:9px 0 3px}input,select
 <label>填表人</label><input id="filler"><div id="signbox"></div><div class="a"><button data-a="draw">手寫簽名</button><button data-a="choose">選擇簽名</button><button class="d" data-a="nosign">清除簽名</button></div><div id="choices" class="a" hidden></div>
 <div class="a"><button class="p" data-a="save">儲存日誌</button><button id="resetbtn" data-a="reset">清空</button></div></section>
 <section id="records" hidden><h2 id="rtitle">日誌紀錄</h2><div class="a"><button data-a="exp">本地備份</button><button data-a="imp">匯入備份</button></div><input id="impf" type="file" accept=".json,application/json" hidden><div id="list"></div></section>
-<section id="set" hidden><div id="menu"><h2>設定</h2><button class="site" data-a="sub" data-sub="siteedit"><b>工地編輯</b><i>›</i></button><button class="site" data-a="sub" data-sub="mtypes"><b>機具設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="trade"><b>工種設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="sig"><b>常用簽名</b><i>›</i></button><button class="site" data-a="sub" data-sub="stamp"><b>照片戳記設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="form"><b>表單格式管理</b><i>›</i></button><h3>Google 雲端同步</h3><div class="a"><button class="p" data-a="gsync">立即同步</button><button data-a="goff">停止自動同步</button></div><p id="gmsg" class="m">按下後會要求登入您的 Google 帳號。</p><p class="m">資料存在您雲端硬碟的 ToolBox 資料夾（備份在 backup，照片依工地分類），同時保留在本機。兩台裝置登入同一個 Google 帳號即可互通。登入約一小時到期，右上角顯示「點我同步」時按一下。</p></div>
+<section id="set" hidden><div id="menu"><h2>設定</h2><button class="site" data-a="sub" data-sub="siteedit"><b>工地編輯</b><i>›</i></button><button class="site" data-a="sub" data-sub="mtypes"><b>機具設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="trade"><b>工種設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="sig"><b>常用簽名</b><i>›</i></button><button class="site" data-a="sub" data-sub="stamp"><b>照片戳記設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="form"><b>表單格式管理</b><i>›</i></button><h3>Google 雲端同步</h3><div class="a"><button class="p" data-a="gsync">立即同步</button><button data-a="goff">停止自動同步</button></div><p id="gmsg" class="m">按下後會要求登入您的 Google 帳號。</p><p class="m">資料存在您雲端硬碟的 ToolBox 資料夾（備份在 backup，照片依工地分類），同時保留在本機。兩台裝置登入同一個 Google 帳號即可互通。登入約一小時到期，按「儲存日誌」會順便續期；右上角顯示「點我同步」時按一下。共用的裝置用完請按「停止自動同步」。</p></div>
 <div class="sub" id="siteedit" hidden><button data-a="sub">‹ 返回設定</button><h2>工地編輯</h2><div id="slist"></div></div>
 <div class="sub" id="mtypes" hidden><button data-a="sub">‹ 返回設定</button><h2>機具種類與預設單位</h2><div id="types"></div><button data-a="newm">新增機具種類</button></div>
 <div class="sub" id="trade" hidden><button data-a="sub">‹ 返回設定</button><h2>工種</h2><div id="trades"></div><button data-a="newt">新增工種</button></div>
@@ -144,13 +144,13 @@ async function drawStamp(){const c=stampCfg();for(const k of['d','b','t'])$('st_
  $('stex').src=await stamp({data:k.toDataURL('image/jpeg'),b:'A棟',f:'1F',t:'配管'},today())}
 /* Google 雲端備份（drive.file：只能存取本工具建立的檔案） */
 const CID='338521695050-osbbfbecj7rmkf2mlf0n47rnbke87kvq.apps.googleusercontent.com',CNAME='營造工具箱備份.json',BK='toolbox_bkup.json',FOLDER='application/vnd.google-apps.folder',API='https://www.googleapis.com/';
-let token='',expires=0;
+let token='',expires=0;try{const k=JSON.parse(localStorage.getItem('tbTok'));if(k&&Date.now()<k.e){token=k.t;expires=k.e}}catch{}
 function loadGoogle(){if(location.protocol==='file:'||window.google?.accounts||$('gsi'))return;const e=document.createElement('script');e.id='gsi';e.src='https://accounts.google.com/gsi/client';e.onerror=()=>e.remove();document.head.append(e)}
-function signIn(){return new Promise((ok,no)=>{if(token&&Date.now()<expires)return ok();
+function signIn(force){return new Promise((ok,no)=>{if(!force&&token&&Date.now()<expires)return ok();
  if(location.protocol==='file:')return no(Error('本機檔案無法登入 Google，請用 GitHub 網址開啟。'));
  if(!window.google?.accounts){loadGoogle();return no(Error('Google 登入元件尚未載入，請確認網路，幾秒後再按一次。'))}
- google.accounts.oauth2.initTokenClient({client_id:CID,scope:API+'auth/drive.file',callback:r=>{if(r.error||!google.accounts.oauth2.hasGrantedAllScopes(r,API+'auth/drive.file'))return no(Error('尚未授權雲端硬碟，請重新登入並勾選同意。'));token=r.access_token;expires=Date.now()+(r.expires_in-60)*1000;ok()},error_callback:()=>no(Error('登入視窗已關閉或被瀏覽器擋住。'))}).requestAccessToken()})}
-async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token}});if(!r.ok){if(r.status===401)token='';throw Error(`Google 回應錯誤 ${r.status}${r.status===403?'（請確認 Drive API 已啟用、雲端空間足夠）':''}`)}return r}
+ google.accounts.oauth2.initTokenClient({client_id:CID,scope:API+'auth/drive.file',callback:r=>{if(r.error||!google.accounts.oauth2.hasGrantedAllScopes(r,API+'auth/drive.file'))return no(Error('尚未授權雲端硬碟，請重新登入並勾選同意。'));token=r.access_token;expires=Date.now()+(r.expires_in-60)*1000;try{localStorage.setItem('tbTok',JSON.stringify({t:token,e:expires}))}catch{}ok()},error_callback:()=>no(Error('登入視窗已關閉或被瀏覽器擋住。'))}).requestAccessToken(syncOn()?{prompt:''}:{})})}
+async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token}});if(!r.ok){if(r.status===401){token='';try{localStorage.removeItem('tbTok')}catch{}}throw Error(`Google 回應錯誤 ${r.status}${r.status===403?'（請確認 Drive API 已啟用、雲端空間足夠）':''}`)}return r}
 async function search(q,fields='id,name,parents,modifiedTime'){return(await(await api(`${API}drive/v3/files?q=${encodeURIComponent(q+' and trashed=false')}&orderBy=modifiedTime%20desc&fields=files(${fields})`)).json()).files}
 async function findBackup(){const a=await search(`(name='${BK}' or name='${CNAME}')`);return a.find(x=>x.name===BK)||a[0]}
 const json=(url,method,body)=>api(url,{method,headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify(body)});
@@ -213,7 +213,7 @@ async function runSync(){if(syncing){again=true;return}syncing=true;badge('同�
  catch(e){badge('⚠ 點我重試');say('同步失敗：'+(e.message||e))}
  syncing=false;if(again){again=false;autoSync()}}
 async function gsync(){try{await signIn()}catch(e){say(e.message);return alert(e.message)}try{localStorage.setItem('gsync','1')}catch{}runSync()}
-function goff(){try{localStorage.removeItem('gsync')}catch{}token='';clearTimeout(timer);badge('☁ 同步');say('已停止自動同步，雲端與本機資料都保留。')}
+function goff(){try{localStorage.removeItem('gsync');localStorage.removeItem('tbTok')}catch{}token='';clearTimeout(timer);badge('☁ 同步');say('已停止自動同步，雲端與本機資料都保留。')}
 /* 目前工地 */
 let siteId='',viewId='';try{siteId=localStorage.getItem('tbSite')||''}catch{}
 const live=()=>S.sites.filter(x=>!x.archived),curSite=()=>live().find(x=>x.id===siteId),logsOf=c=>S.logs.filter(l=>findSite(l.site)?.id===c.id);
@@ -277,7 +277,8 @@ opensite:b=>{cur=+b.dataset.i;render();scrollTo(0,0)},back:()=>{cur=-1;render()}
   const l={id:edit||uid(),updatedAt:Date.now(),site,work,photos,auto,sign};for(const k of['date','am','pm','status','issues','tomorrow','filler'])l[k]=$(k).value;l.signer=S.logs.find(x=>x.id===edit)?.signer||'';
   if(!l.date)return alert('請選擇日期');
   l.crews=crewData();l.machs=machData();
-  if(await commit(()=>{const i=S.logs.findIndex(x=>x.id===l.id);i<0?S.logs.push(l):S.logs[i]=l})){fill();tab('records');alert(syncOn()&&(!token||Date.now()>=expires)?'已儲存在本機。請按右上角「點我同步」上傳雲端。':'已儲存')}},
+  const renew=syncOn()&&Date.now()>expires-600000&&window.google?.accounts&&navigator.onLine?signIn(true).then(autoSync).catch(()=>{}):null;
+  if(await commit(()=>{const i=S.logs.findIndex(x=>x.id===l.id);i<0?S.logs.push(l):S.logs[i]=l})){fill();tab('records');await renew;alert(syncOn()&&(!token||Date.now()>=expires)?'已儲存在本機。請按右上角「點我同步」上傳雲端。':'已儲存')}},
  edit:b=>{if(dirty&&!confirm('放棄目前尚未儲存的內容？'))return;fill(S.logs.find(l=>l.id===b.dataset.i));tab('daily')},
  async del(b){const id=b.dataset.i;if(confirm('確定刪除此筆日誌？')&&await commit(()=>{S.logs=S.logs.filter(l=>l.id!==id);S.deleted[id]=Date.now()})&&edit===id)fill()},
  async view(b){const l=S.logs.find(x=>x.id===b.dataset.i),photos=[];for(const p of l.photos)photos.push({...p,data:await stamp(p,l.date)});preview({...l,photos})},close:()=>{$('view').hidden=true;$('pages').innerHTML=''},print:()=>window.print(),

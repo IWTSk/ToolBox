@@ -23,7 +23,7 @@ label{display:block;font-size:13px;font-weight:650;margin:9px 0 3px}input,select
 <header><span>我的營造工具箱</span><div class="a" style="margin:0"><button id="sync" data-a="gsync">☁ 同步</button><button id="a2h" data-a="install">加到主畫面</button></div></header>
 <main><nav id="nav"><button data-t="home" class="on">工地</button><button data-t="daily">施工日誌</button><button data-t="records">日誌紀錄</button><button data-t="set">設定</button></nav>
 <section id="home"><h2>選擇工地</h2><div id="picklist"></div><div class="a"><button class="p" data-a="showadd">＋ 新增工地</button></div><div id="addbox" hidden><label>工地名稱（必填）</label><input id="sname"><label>地址</label><input id="saddr"><label>棟別與樓層（必填）</label><p class="m">樓層用逗號分隔，連續樓層可寫 B2-12。例如：B2-12, R1, R2</p><div id="nb"></div><button data-a="nbld">＋ 棟別</button><label>輸出格式</label><select id="stpl"></select><div class="a"><button class="p" data-a="addsite">建立工地</button></div></div></section>
-<section id="daily" hidden><div class="top"><h2 id="ftitle">新增施工日誌</h2><button class="p" data-a="save">儲存日誌</button></div>
+<section id="daily" hidden><div class="top"><h2 id="ftitle">新增施工日誌</h2><div class="a" style="margin:0"><button id="cancelbtn" data-a="cancel" hidden>取消編輯</button><button class="p" data-a="save">儲存日誌</button></div></div>
 <div class="c"><span class="m">目前工地</span><br><b id="sitename"></b><div class="a"><button id="swbtn" data-t="home">切換工地</button><button id="chbtn" data-a="chsite">更改工地</button></div><div id="chlist" class="a" hidden></div></div><select id="site" hidden></select>
 <label>日期 <span id="wd"></span></label><input id="date" type="date">
 <div class="g2"><div><label>上午天氣</label><select id="am"></select></div><div><label>下午天氣</label><select id="pm"></select></div></div>
@@ -34,7 +34,7 @@ label{display:block;font-size:13px;font-weight:650;margin:9px 0 3px}input,select
 <h3>照片</h3><button data-a="addph">新增照片</button><div class="a" id="pick" hidden><button data-a="cam">直接拍照</button><button data-a="alb">從手機相簿選取</button></div>
 <input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="alb" type="file" accept="image/*" multiple hidden><p id="nobld" class="m" hidden>此工程尚未設定棟別，請到「工地管理」新增。</p><p class="m">照片說明格式：（　）棟（　）F（工項）。後面的照片會自動帶入。</p><div id="ph" class="ph"></div>
 <label>填表人</label><input id="filler"><div id="signbox"></div><div class="a"><button data-a="draw">手寫簽名</button><button data-a="choose">選擇簽名</button><button class="d" data-a="nosign">清除簽名</button></div><div id="choices" class="a" hidden></div>
-<div class="a"><button class="p" data-a="save">儲存日誌</button><button data-a="reset">清空／取消編輯</button></div></section>
+<div class="a"><button class="p" data-a="save">儲存日誌</button><button id="resetbtn" data-a="reset">清空</button></div></section>
 <section id="records" hidden><h2 id="rtitle">日誌紀錄</h2><div class="a"><button data-a="exp">本地備份</button><button data-a="imp">匯入備份</button></div><input id="impf" type="file" accept=".json,application/json" hidden><div id="list"></div></section>
 <section id="set" hidden><div id="menu"><h2>設定</h2><button class="site" data-a="sub" data-sub="siteedit"><b>工地編輯</b><i>›</i></button><button class="site" data-a="sub" data-sub="mtypes"><b>機具設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="trade"><b>工種設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="sig"><b>常用簽名</b><i>›</i></button><button class="site" data-a="sub" data-sub="stamp"><b>照片戳記設定</b><i>›</i></button><button class="site" data-a="sub" data-sub="form"><b>表單格式管理</b><i>›</i></button><h3>Google 雲端同步</h3><div class="a"><button class="p" data-a="gsync">立即同步</button><button data-a="goff">停止自動同步</button></div><p id="gmsg" class="m">按下後會要求登入您的 Google 帳號。</p><p class="m">資料存在您雲端硬碟的 ToolBox 資料夾（備份在 backup，照片依工地分類），同時保留在本機。兩台裝置登入同一個 Google 帳號即可互通。登入約一小時到期，右上角顯示「點我同步」時按一下。</p></div>
 <div class="sub" id="siteedit" hidden><button data-a="sub">‹ 返回設定</button><h2>工地編輯</h2><div id="slist"></div></div>
@@ -217,7 +217,7 @@ function goff(){try{localStorage.removeItem('gsync')}catch{}token='';clearTimeou
 /* 目前工地 */
 let siteId='',viewId='';try{siteId=localStorage.getItem('tbSite')||''}catch{}
 const live=()=>S.sites.filter(x=>!x.archived),curSite=()=>live().find(x=>x.id===siteId),logsOf=c=>S.logs.filter(l=>findSite(l.site)?.id===c.id);
-function siteBar(){$('sitename').textContent=$('site').value||'尚未選擇';$('swbtn').hidden=!!edit;$('chbtn').hidden=!edit;$('chlist').hidden=true}
+function siteBar(){$('sitename').textContent=$('site').value||'尚未選擇';$('cancelbtn').hidden=!edit;$('cancelbtn').hidden=!edit;$('resetbtn').textContent=edit?'取消編輯':'清空';$('resetbtn').dataset.a=edit?'cancel':'reset';$('swbtn').hidden=!!edit;$('chbtn').hidden=!edit;$('chlist').hidden=true}
 function newBld(){$('nb').insertAdjacentHTML('beforeend','<div class="row" style="grid-template-columns:1fr 2fr auto"><input placeholder="棟別 如 A"><input placeholder="樓層 如 B2-12, R1"><button data-a="rm">✕</button></div>')}
 function pick(id){const c=S.sites.find(x=>x.id===id);if(dirty&&(edit||$('site').value!==c.name)&&!confirm('目前的日誌尚未儲存，要放棄並切換嗎？'))return;
  const keep=dirty&&!edit&&$('site').value===c.name;siteId=id;try{localStorage.setItem('tbSite',id)}catch{}if(!keep)fill();render();tab('daily')}
@@ -256,7 +256,7 @@ async function pdfPages(file){const base='https://cdn.jsdelivr.net/npm/pdfjs-dis
  const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer(),cMapUrl:base+'cmaps/',cMapPacked:true,standardFontDataUrl:base+'standard_fonts/'}).promise,out=[];
  for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i),vp=p.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c.toDataURL('image/jpeg',.85))}return out}
 /* 事件 */
-const A={gsync,goff,async install(){if(prompter){prompter.prompt();await prompter.userChoice;prompter=null;return}const u=navigator.userAgent;
+const A={cancel:()=>{if(dirty&&!confirm('放棄這次的修改？原本的日誌不會變動。'))return;fill();tab('records')},gsync,goff,async install(){if(prompter){prompter.prompt();await prompter.userChoice;prompter=null;return}const u=navigator.userAgent;
   if(/Line|FBAN|FBAV|Instagram/i.test(u))return alert('目前是在 App 內建瀏覽器，請先改用 Safari（iPhone）或 Chrome（Android）開啟本頁。');
   alert(/iPhone|iPad|iPod/.test(u)||(navigator.maxTouchPoints>1&&/Mac/.test(u))?'iPhone／iPad：用 Safari 開啟 → 按「分享」→「加入主畫面」。\n\n注意：主畫面版本的資料可能與 Safari 分開。已有資料請先做本地備份，再到主畫面版本匯入備份。':'按瀏覽器右上角「⋮」→「加到主畫面」或「安裝應用程式」。')},
  sub:b=>showSub(b.dataset.sub),
